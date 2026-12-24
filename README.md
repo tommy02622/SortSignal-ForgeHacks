@@ -2,6 +2,8 @@
 
 A small offline Korean question router for recycling uncertainty. It does **not** decide whether, where, or when an item may legally be discarded. It suggests the next detail to check: material/marking, residue, whether parts separate, or municipal guidance. For ambiguity it asks for one item and one question. The UI never asks for an address. This is an experimental demo, not a verified service.
 
+**Demo:** [103-second video](https://youtu.be/Q-NIByWFg5c) · [ForgeHacks 2026 submission](https://devpost.com/software/sortsignal) (AI for Social Good, submitted Dec 24, 2026).
+
 ## Run
 
 - Open `index.html` directly in a recent Chrome, Edge or Firefox. No Python, server, installation, API key or network is needed. Example prompts and the interface language toggle are included; model inputs are Korean only.
