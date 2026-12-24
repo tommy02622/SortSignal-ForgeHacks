@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>SortSignal</title>
+<style>
+:root{color-scheme:light;--ink:#17342d;--muted:#415e54;--green:#23574a;--paper:#f3f8ec;--line:#c1d4be}
+*{box-sizing:border-box}body{margin:0;padding:clamp(16px,4vw,48px);color:var(--ink);background:var(--paper);font-family:system-ui,sans-serif;line-height:1.5}main{max-width:720px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:1.4rem}.wordmark{letter-spacing:.11em;font-weight:800;font-size:1.13rem}h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.08;margin:0 0 10px}p{margin:0 0 12px}label{font-weight:700;display:block;margin:.7rem 0 .3rem}textarea{width:100%;min-height:5.7rem;display:block;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:white;font:inherit;resize:vertical;padding:12px}button{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:.5rem .85rem;color:var(--ink);background:white;cursor:pointer}button:focus-visible,textarea:focus-visible{outline:2px solid #566f27;outline-offset:3px}.action{margin-top:12px;background:var(--green);color:white;border-color:var(--green)}.examples{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}.examples button{font-size:.86rem;padding:.35em .65em}.card{border:1px solid var(--line);background:#fff;border-radius:16px;margin:1.2rem 0;padding:clamp(14px,4vw,25px)}.card h2{font-size:1.05rem;line-height:1.15;margin:0 0 8px}.muted{color:var(--muted);font-size:.88rem}.vis-note{margin:16px 0 0}small{overflow-wrap:anywhere;}
+</style></head><body><main><header><span class="wordmark">SORTSIGNAL</span><button type="button" id="lang">English</button></header>
+<h1 id="title">분리배출 질문의 다음 한 가지</h1><p id="sub" class="muted">브라우저 안에서만 작동하는 실험 도구</p>
+<form id="question-form"><label id="prompt" for="query">품목과 궁금한 점</label><textarea maxlength="300" id="query" autocomplete="off" spellcheck="false"></textarea><button class="action" type="submit" id="button">다음에 확인할 점 보기</button></form>
+<section class="card" aria-live="polite" aria-atomic="true"><h2 id="category"></h2><p id="answer">아직 분석한 질문이 없습니다.</p><small class="muted" id="versions"></small></section>
+<div><p id="samples" class="muted">예시를 눌러 보기</p><div class="examples">
+<button type="button" data-example="배달 그릇에 떡볶이 소스가 붙어 있어요">소스 묻은 그릇</button>
+<button type="button" data-example="마스크 끈은 잘라서 본체와 나눠야 하나요">마스크 끈</button>
+<button type="button" data-example="카펫 배출 요일은 우리 동 주민센터에 물어봐야 하나요">카펫 일정</button>
+<button type="button" data-example="이거 어떡하죠">모호한 질문</button>
+</div></div>
+<p id="note" class="muted vis-note">실제 배출 가능 여부를 판단하지 않습니다.</p>
+</main>
+<script>
+/* SortSignal — offline Korean clarification classifier; no network access. */
+((root) => {
+  'use strict';
+  const types = ['material', 'residue', 'separate', 'local'];
+  const language = {
+    material:['재질·표시','Material or marking','분리배출 마크나 재질명이 보이나요?', 'Can you see a material name or recycling mark?'],
+    residue:['오염·잔여물','Residue or contamination','안에 남은 내용물인가요, 닦기 어려운 흔적인가요?', 'Is it leftover contents or a mark you cannot remove?'],
+    separate:['부품 분리','Part separation','어떤 부품을 떼려는 건가요? 본체와 재질이 다른가요?', 'Which part are you trying to remove? Is it a different material?'],
+    local:['지역·수거 절차','Local collection procedure','거주하는 시·군·구의 공식 배출 안내에서 품목과 수거 일정을 확인해 보세요. 주소를 여기에 적지 않아도 됩니다.', 'Check the item and schedule in your municipality’s official guidance. You do not need to enter an address here.'],
+    unknown:['판단 보류','Needs clarification','품목과 궁금한 점 한 가지를 알려 주세요. 위험물·특수 품목은 지역의 공식 안내를 확인하세요.', 'Name the item and one question. For hazardous or special items, consult official local guidance.'],
+  };
+  const normalize = (s) => typeof s === 'string' ? s.slice(0,300).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').trim().replace(/\s+/g,' ') : '';
+  const features = (s) => {
+    const counts = new Map();
+    for (const w of normalize(s).split(' ').filter(Boolean)) {
+      const letters = [...('^'+w+'$')];
+      for (const n of [2,3]) for (let i=0;i+n<=letters.length;i++) {
+        const key=letters.slice(i,i+n).join('');
+        counts.set(key,(counts.get(key)||0)+1);
+      }
+    }
+    return counts;
+  };
+  const featuresFor = (map, weight) => {
+    const vec = new Map(); let denom=0;
+    for (const [k,v] of map) {
+      const w=(1+Math.log(v))*(weight.get(k)||0);
+      if(w) {vec.set(k,w);denom+=w*w;}
+    }
+    denom=Math.sqrt(denom);
+    if(denom>0)for(const [k,v] of vec) vec.set(k,v/denom);
+    return vec;
+  };
+  const dot = (a,b) => {let z=0; for(const[k,v]of a)z+=v*(b.get(k)||0); return z;};
+  function train(corpus) {
+    const df=new Map(); let n=0;
+    const rows={};
+    for(const label of types){
+      rows[label]=corpus[label].map(([,sentence])=>features(sentence));
+      for(const vec of rows[label]){n++;for(const k of vec.keys())df.set(k,(df.get(k)||0)+1);}
+    }
+    const idf=new Map([...df].map(([k,v])=>[k,1+Math.log((n+1)/(v+1))]));
+    const centers=new Map();
+    for (const label of types) {
+      const sum=new Map();
+      for(const row of rows[label])for(const[k,v]of featuresFor(row,idf)) sum.set(k,(sum.get(k)||0)+v);
+      const denom=Math.sqrt([...sum.values()].reduce((p,v)=>p+v*v,0));
+      for(const[k,v]of sum)sum.set(k,v/denom);
+      centers.set(label,sum);
+    }
+    return (s)=>{
+      const all=features(s), vec=featuresFor(all,idf);
+      const scores=types.map(k=>[k,dot(vec,centers.get(k))]).sort((a,b)=>b[1]-a[1]);
+      const [label,best]=scores[0];
+      return {label,best,margin:best-scores[1][1],coverage:all.size?vec.size/all.size:0,scores};
+    };
+  }
+  const predict = (raw,cfg) => raw.best >= cfg.best && raw.margin >= cfg.margin && raw.coverage >= cfg.coverage ? raw.label : 'unknown';
+  const tokens={
+    material:/재질|재료|소재|플라스틱 종류|재활용 기호|재질 기호|코팅/,
+    residue:/음식물|찌꺼기|세척|씻|얼룩|헹궈|냄새|소스|기름|잔여물/,
+    separate:/뚜껑|분해|제거|분리해|따로|나눠|떼어|뜯/,
+    local:/어디에|지역별|배출 (요일|지점|장소)|수거 (신청|예약|날짜|요일)|수거함|구청|주민센터|동네마다/,
+  };
+  function baseline(s){
+    const hit=types.filter(k=>tokens[k].test(normalize(s)));
+    return hit.length===1?hit[0]:'unknown';
+  }
+  function metrics(data, classify){
+    const labels=[...types,'unknown'], table=Object.fromEntries(labels.map(k=>[k,Object.fromEntries(labels.map(j=>[j,0]))]));
+    let total=0,correct=0, accepted=0, outFalse=0, inTotal=0, inCorrect=0;
+    for(const k of labels)for(const [,sentence] of data[k]){
+      const p=classify(sentence);table[k][p]++;total++;correct+=Number(k===p);accepted+=Number(p!=='unknown');
+      outFalse+=Number(k==='unknown'&&p!=='unknown');inTotal+=Number(k!=='unknown');
+      inCorrect+=Number(k!=='unknown'&&k===p);
+    }
+    let f1=0;
+    for(const k of labels) {
+      const tp=table[k][k], guess=labels.reduce((n,j)=>n+table[j][k],0), actual=labels.reduce((n,j)=>n+table[k][j],0);
+      f1+=(guess+actual)?2*tp/(guess+actual):0;
+    }
+    return {total,correct,accepted,outFalse,outTotal:total-inTotal,inTotal,inCorrect,macroF1:f1/labels.length,table};
+  }
+  function calibrate(model,dev){
+    let winner;
+    for(const best of [.12,.16,.20,.24,.28,.32])for(const margin of [.02,.04,.06,.08,.10])for(const coverage of [.20,.30,.40,.50]){
+      const cfg={best,margin,coverage}, stat=metrics(dev,s=>predict(model(s),cfg));
+      const score=stat.macroF1-.15*stat.outFalse/stat.outTotal;
+      if(!winner||score>winner.score+1e-10 || (Math.abs(score-winner.score)<1e-10&&stat.outFalse<winner.stat.outFalse)) winner={cfg,stat,score};
+    }
+    return winner;
+  }
+  const api={types,language,normalize,train,predict,baseline,metrics,calibrate};
+  if(typeof module!=='undefined' && module.exports)module.exports=api;
+  else root.SortSignal=api;
+})(globalThis);
+
+</script>
+<script>globalThis.SortSignalTrain={"material":[["foil","알루미늄 포일 재질이 금속인지 알고 싶어요"],["receipt","이 영수증 종이처럼 보이는데 종이 재료 맞나요"],["tray","일회용 트레이 플라스틱 종류가 표시되어 있나요"],["foam","완충재 소재가 스티로폼인지 구별하고 싶어요"],["vinyl","투명 비닐 재활용 기호를 어디서 보나요"],["bubble","뽁뽁이는 무슨 재질로 만들어졌나요"],["envelope","서류봉투가 코팅된 종이인지 어떻게 알죠"],["dish","도자기 접시인지 유리인지 구분이 안 돼요"],["tube","치약 튜브가 금속 재질인지 플라스틱인지 모르겠어요"],["toy","장난감 재질 표시가 없어서 어떤 소재인지 모르겠네요"],["bottle","페트병 바닥의 재질 기호를 읽고 싶어요"],["basket","바구니가 나무와 합성수지 중 어느 소재인지 모르겠어요"]],"residue":[["yogurt","요거트 용기에 음식물이 조금 남았어요"],["rice","즉석밥 용기에 밥알이 붙었는데 씻어야 하나요"],["curry","카레 포장에 소스가 묻어 있어요"],["broth","국물 담았던 통에 음식 냄새가 남았어요"],["jam","잼통을 물로 헹궈도 끈적거리는 잔여물이 있어요"],["cream","크림 통 안쪽에 얼룩이 남아 있는데 세척해야 하나요"],["sauce","양념 병 안에 소스가 안 씻겨요"],["juice","주스 통 안에 액체가 조금 남았어요"],["oildish","기름통인데 닦아도 표면이 미끌거려요"],["tuna","참치캔에 기름이 묻었는데 헹구면 되나요"],["paste","고추장 통 바닥에 남은 양념이 있어요"],["fork","일회용 포크에 음식 찌꺼기가 끼었어요"]],"separate":[["mug","보온컵 손잡이를 떼고 몸통이랑 나눠야 하나요"],["jar","유리병 뚜껑을 따로 분리해야 하나요"],["sprayer","분무기 헤드하고 통을 나눠서 내놓나요"],["pen","볼펜의 심하고 껍데기를 분리해서 버리나요"],["wine","와인병에서 코르크를 빼서 따로 처리하나요"],["notebook","공책의 스프링을 뜯어서 종이와 나눠야 하나요"],["box","택배 상자에서 테이프를 제거해야 하나요"],["lid","반찬통 고무 패킹을 떼어 내고 나눌 수 있어요"],["sticker","빈 통에 붙은 라벨을 떼어내야 하나요"],["soap","비누 디스펜서의 펌프를 돌려 빼야 하나요"],["bag","쇼핑백 끈과 종이를 따로 분리하나요"],["shampoo","샴푸병 캡하고 몸체를 분해해야 하나요"]],"local":[["bulky","큰 책상은 우리 구에서 어디에 신고하나요"],["cooker","전기밥솥 수거 날짜를 어디서 확인하나요"],["dryer","고장난 드라이기 배출 장소가 동네마다 다른가요"],["blanket","이불 수거함 위치를 주소로 찾아보고 싶어요"],["cushion","방석은 주민센터에 어떤 배출 요일을 확인하나요"],["bike","자전거는 이 동네에서 어디에 내놓는지 궁금해요"],["glass","깨진 창문 유리 수거 기준을 구청 홈페이지에서 확인하고 싶어요"],["mirror","거울 쓰레기는 지역별 배출 안내가 다르나요"],["shoe","신발 수거함이 우리 시 어디에 있나요"],["bed","침대 프레임 처리 신청 페이지는 어디 있나요"],["lamp","스탠드 방문 수거 예약을 우리 구에서 받나요"],["hanger","옷걸이 배출 지점이 집 근처에 있나요"]]};
+'use strict';
+const m=globalThis.SortSignal, model=m.train(globalThis.SortSignalTrain), config={best:.12,margin:.02,coverage:.2};
+const g=(id)=>document.getElementById(id);
+let en=false, last='';
+const strings={
+ title:['분리배출 질문의 다음 한 가지','One better recycling question'],
+ sub:['SortSignal · 브라우저 안에서만 작동하는 실험 도구','SortSignal · An offline browser experiment'],
+ prompt:['한국어로 품목과 궁금한 점을 적어 주세요.','Describe the item and your question in Korean.'],
+ button:['다음에 확인할 점 보기','Find the next detail'],
+ model:['학습 모델','Learned model'], rules:['키워드 기준','Keyword baseline'], none:['아직 분석한 질문이 없습니다.','No question analyzed yet.'],
+ note:['배출 가능 여부를 판단하지 않습니다. 의견이 다르면 판단을 보류합니다. 실제 규정은 지자체 공식 안내를 확인하세요.','This does not decide disposal eligibility. It abstains on disagreement; consult official municipal guidance.'],
+ samples:['예시를 눌러 보기','Try an example (Korean)'],
+ nothing:['질문을 입력해 주세요.','Enter a question first.'],
+};
+const pick=(pair)=>pair[Number(en)];
+function render(){
+ for (const k of ['title','sub','prompt','button','note','samples']) g(k).textContent=pick(strings[k]);
+ g('lang').textContent=en?'한국어':'English';
+ document.documentElement.lang=en?'en':'ko';
+ if(!last){g('category').textContent='';g('answer').textContent=pick(strings.none);g('versions').textContent='';return;}
+ if(!m.normalize(last)){g('category').textContent='';g('answer').textContent=pick(strings.nothing);g('versions').textContent='';return;}
+ const a=m.predict(model(last),config), b=m.baseline(last), result=a===b?a:'unknown';
+ const copy=m.language[result];
+ g('category').textContent=copy[Number(en)];
+ g('answer').textContent=copy[2+Number(en)];
+ g('versions').textContent=pick(strings.model)+': '+m.language[a][Number(en)]+' · '+pick(strings.rules)+': '+m.language[b][Number(en)];
+}
+g('lang').addEventListener('click',()=>{en=!en;render();});
+g('question-form').addEventListener('submit',(e)=>{e.preventDefault();last=g('query').value;render();});
+for(const e of document.querySelectorAll('[data-example]')) e.addEventListener('click',()=>{
+ g('query').value=e.dataset.example;
+ last=g('query').value;render();
+});
+render();
+
+</script></body></html>

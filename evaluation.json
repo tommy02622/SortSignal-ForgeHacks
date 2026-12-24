@@ -1,0 +1,204 @@
+{
+  "runtime": "v24.24.0",
+  "fixtureSizes": {
+    "train": 48,
+    "dev": 18,
+    "test": 24
+  },
+  "thresholds": {
+    "best": 0.12,
+    "margin": 0.02,
+    "coverage": 0.2
+  },
+  "dev": {
+    "total": 18,
+    "correct": 16,
+    "accepted": 12,
+    "outFalse": 1,
+    "outTotal": 6,
+    "inTotal": 12,
+    "inCorrect": 11,
+    "macroF1": 0.9,
+    "table": {
+      "material": {
+        "material": 3,
+        "residue": 0,
+        "separate": 0,
+        "local": 0,
+        "unknown": 0
+      },
+      "residue": {
+        "material": 0,
+        "residue": 2,
+        "separate": 0,
+        "local": 0,
+        "unknown": 1
+      },
+      "separate": {
+        "material": 0,
+        "residue": 0,
+        "separate": 3,
+        "local": 0,
+        "unknown": 0
+      },
+      "local": {
+        "material": 0,
+        "residue": 0,
+        "separate": 0,
+        "local": 3,
+        "unknown": 0
+      },
+      "unknown": {
+        "material": 0,
+        "residue": 1,
+        "separate": 0,
+        "local": 0,
+        "unknown": 5
+      }
+    }
+  },
+  "heldout": {
+    "learned": {
+      "total": 24,
+      "correct": 16,
+      "accepted": 21,
+      "outFalse": 6,
+      "outTotal": 8,
+      "inTotal": 16,
+      "inCorrect": 14,
+      "macroF1": 0.7005050505050505,
+      "table": {
+        "material": {
+          "material": 4,
+          "residue": 0,
+          "separate": 0,
+          "local": 0,
+          "unknown": 0
+        },
+        "residue": {
+          "material": 0,
+          "residue": 4,
+          "separate": 0,
+          "local": 0,
+          "unknown": 0
+        },
+        "separate": {
+          "material": 0,
+          "residue": 0,
+          "separate": 3,
+          "local": 1,
+          "unknown": 0
+        },
+        "local": {
+          "material": 0,
+          "residue": 0,
+          "separate": 0,
+          "local": 3,
+          "unknown": 1
+        },
+        "unknown": {
+          "material": 1,
+          "residue": 0,
+          "separate": 1,
+          "local": 4,
+          "unknown": 2
+        }
+      }
+    },
+    "keywords": {
+      "total": 24,
+      "correct": 18,
+      "accepted": 12,
+      "outFalse": 1,
+      "outTotal": 8,
+      "inTotal": 16,
+      "inCorrect": 11,
+      "macroF1": 0.759047619047619,
+      "table": {
+        "material": {
+          "material": 4,
+          "residue": 0,
+          "separate": 0,
+          "local": 0,
+          "unknown": 0
+        },
+        "residue": {
+          "material": 0,
+          "residue": 3,
+          "separate": 0,
+          "local": 0,
+          "unknown": 1
+        },
+        "separate": {
+          "material": 0,
+          "residue": 0,
+          "separate": 2,
+          "local": 0,
+          "unknown": 2
+        },
+        "local": {
+          "material": 0,
+          "residue": 0,
+          "separate": 0,
+          "local": 2,
+          "unknown": 2
+        },
+        "unknown": {
+          "material": 0,
+          "residue": 0,
+          "separate": 0,
+          "local": 1,
+          "unknown": 7
+        }
+      }
+    },
+    "agreementPostHoc": {
+      "total": 24,
+      "correct": 18,
+      "accepted": 12,
+      "outFalse": 1,
+      "outTotal": 8,
+      "inTotal": 16,
+      "inCorrect": 11,
+      "macroF1": 0.759047619047619,
+      "table": {
+        "material": {
+          "material": 4,
+          "residue": 0,
+          "separate": 0,
+          "local": 0,
+          "unknown": 0
+        },
+        "residue": {
+          "material": 0,
+          "residue": 3,
+          "separate": 0,
+          "local": 0,
+          "unknown": 1
+        },
+        "separate": {
+          "material": 0,
+          "residue": 0,
+          "separate": 2,
+          "local": 0,
+          "unknown": 2
+        },
+        "local": {
+          "material": 0,
+          "residue": 0,
+          "separate": 0,
+          "local": 2,
+          "unknown": 2
+        },
+        "unknown": {
+          "material": 0,
+          "residue": 0,
+          "separate": 0,
+          "local": 1,
+          "unknown": 7
+        }
+      }
+    }
+  },
+  "tests": "dataset split, single-file parity, blank/markup input, exact UI script under mock DOM: PASS"
+}
