@@ -2,7 +2,7 @@
 
 A small offline Korean question router for recycling uncertainty. It does **not** decide whether, where, or when an item may legally be discarded. It suggests the next detail to check: material/marking, residue, whether parts separate, or municipal guidance. For ambiguity it asks for one item and one question. The UI never asks for an address. This is an experimental demo, not a verified service.
 
-**Demo:** [103-second video](https://youtu.be/Q-NIByWFg5c) · [ForgeHacks 2026 submission](https://devpost.com/software/sortsignal) (AI for Social Good, submitted Dec 24, 2026).
+**Demo:** [Live page (GitHub Pages)](https://tommy02622.github.io/SortSignal-ForgeHacks/) · [103-second video](https://youtu.be/Q-NIByWFg5c) · [ForgeHacks 2026 submission](https://devpost.com/software/sortsignal) (AI for Social Good, submitted Dec 24, 2026). The live page is the same single-file app (`index.html`); it runs entirely in the browser and makes no network requests.
 
 ## Run
 
@@ -26,7 +26,7 @@ The learned classifier covers more in-domain requests here but also over-routes 
 
 ## 한국어 안내
 
-`index.html`을 바로 열면 브라우저 안에서만 작동합니다. 입력은 외부 전송·저장하지 않습니다. 모델과 키워드가 같은 범주를 고르면 확인할 질문을 보여 주고, 다르면 보류합니다. 실제 배출 가능 여부는 판정하지 않고 정식 안내를 참조하도록 합니다. 테스트는 합성 한국어 문장만 사용했으며, 새 현장 데이터에서 성능을 검증하진 않았습니다. 모델 단독은 범위 밖 질문을 8개 중 6개 잘못 분류했습니다. 12월 24일 Chrome 데스크톱에서 화면과 키보드 탐색을 확인했습니다. 모바일 실기 검증은 하지 않았습니다.
+`index.html`을 바로 열면 브라우저 안에서만 작동합니다. 입력은 외부 전송·저장하지 않습니다. 모델과 키워드가 같은 범주를 고르면 확인할 질문을 보여 주고, 다르면 보류합니다. 실제 배출 가능 여부는 판정하지 않고 정식 안내를 참조하도록 합니다. 테스트는 합성 한국어 문장만 사용했으며, 새 현장 데이터에서 성능을 검증하진 않았습니다. 모델 단독은 범위 밖 질문을 8개 중 6개 잘못 분류했습니다. 12월 24일 Chrome 데스크톱에서 화면과 키보드 탐색을 확인했습니다. 12월 25일에는 배포된 GitHub Pages 페이지를 Chromium 모바일 뷰포트 에뮬레이션(390×844, 320×640)과 데스크톱(1363 px)으로 열어 가로 스크롤 없음, 예시·입력·언어 전환 동작, 버튼 높이 44 px를 확인했습니다. 실제 휴대폰 기기에서는 검증하지 않았습니다.
 
 ## Attribution and status
 
@@ -34,3 +34,6 @@ Independent experimental prototype created with AI coding assistance during the 
 
 ## 24 December follow-up
 See QA_2026-12-24.md for the fixed 36-case synthetic challenge, actual Chrome desktop interaction checks, modest agreement improvement with tradeoffs, and demo storyboard. Run `node score.cjs` to reproduce that second evaluation. Original results unchanged; mobile not separately tested.
+
+## 25 December deployment note
+Published via GitHub Pages at https://tommy02622.github.io/SortSignal-ForgeHacks/ . Before deployment the layout was rechecked in headless Chromium viewport emulation (390×844 and 320×640 mobile, 1363×900 desktop): no horizontal overflow, example/submit/language controls working, both methods shown and disagreement abstained. One CSS-only change was made: `min-height: 44px` on buttons so the example chips and controls meet a 44 px tap-target height (they were 32–42 px). No classifier, model, fixture, threshold or disclaimer text was changed; `node evaluate.cjs` and `node score.cjs` produce the same results as before. This was viewport emulation, not a physical phone test.
